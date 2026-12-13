@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="伴玩">
+  <rect width="1024" height="1024" rx="232" fill="#3390ec"/>
+  <g fill="#ffffff">
+    <rect x="260" y="437" width="64" height="150" rx="32"/>
+    <rect x="370" y="387" width="64" height="250" rx="32"/>
+    <rect x="480" y="337" width="64" height="350" rx="32"/>
+    <rect x="590" y="387" width="64" height="250" rx="32"/>
+    <rect x="700" y="437" width="64" height="150" rx="32"/>
+  </g>
+</svg>
