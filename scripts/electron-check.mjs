@@ -43,6 +43,9 @@ try {
   const registered = await win.evaluate(() => window.companion?.setHotkey('F9') ?? false)
   check(registered === true, '全局快捷键注册成功')
 
+  const caps = await win.evaluate(() => window.companion?.capabilities?.() ?? null)
+  check(Boolean(caps?.nativeHook), '原生全局钩子可用（游戏里也能按住）', JSON.stringify(caps))
+
   const title = await win.title()
   check(title.startsWith('伴玩'), '窗口标题正确', title)
 

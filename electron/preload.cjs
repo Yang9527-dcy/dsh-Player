@@ -17,4 +17,17 @@ contextBridge.exposeInMainWorld('companion', {
     ipcRenderer.on('companion:toggle', handler)
     return () => ipcRenderer.removeListener('companion:toggle', handler)
   },
+  /** 原生钩子的按下/抬起边缘（有它就能在游戏里按住说话） */
+  onPttEdge: (callback) => {
+    const down = () => callback('down')
+    const up = () => callback('up')
+    ipcRenderer.on('companion:ptt-down', down)
+    ipcRenderer.on('companion:ptt-up', up)
+    return () => {
+      ipcRenderer.removeListener('companion:ptt-down', down)
+      ipcRenderer.removeListener('companion:ptt-up', up)
+    }
+  },
+  /** 能力探测：是否装了原生全局钩子 */
+  capabilities: () => ipcRenderer.invoke('companion:capabilities'),
 })

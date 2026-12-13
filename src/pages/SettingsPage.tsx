@@ -53,6 +53,14 @@ export function SettingsPage() {
   const speech = config.speech
   const keyReady = speech.apiKey.trim().length > 0
   const customVoice = !VOICES.some((voice) => voice.id === speech.voice)
+  const [hookReady, setHookReady] = useState(false)
+
+  useEffect(() => {
+    void desktop
+      ?.capabilities?.()
+      .then((info) => setHookReady(Boolean(info?.nativeHook)))
+      .catch(() => setHookReady(false))
+  }, [])
   const activePersona = config.brain.personaId ?? detectPersonaId(config.brain.systemPrompt)
 
   return (
@@ -359,11 +367,20 @@ export function SettingsPage() {
           </div>
         </Row>
         <Row label="快捷键说明" wide>
-          <p className="probe-note">
-            支持键盘键和鼠标键（中键 / 侧键 1 / 侧键 2）。<b>「按住说话」只在应用窗口有焦点时可用</b>——
-            窗口失焦时走的是 Electron 全局快捷键，它只发按下事件、拿不到抬起，所以那边自动退化成「按一下切换」。
-            想在游戏里也能按住说，需要额外的原生键盘/鼠标钩子。
-          </p>
+          {hookReady ? (
+            <p className="probe-note">
+              <b>已启用原生全局钩子</b>：键盘键和鼠标键都能在游戏里用，「按住说话」也是全局生效的。
+              <br />
+              注意：全局键鼠钩子属于系统级监听，个别带反作弊的网游可能把它判为可疑行为；
+              遇到游戏异常或封号风险时，把触发方式改成「按一下切换」并换用键盘键。
+            </p>
+          ) : (
+            <p className="probe-note">
+              支持键盘键和鼠标键（中键 / 侧键 1 / 侧键 2）。原生钩子没装成，
+              <b>「按住说话」只在应用窗口有焦点时可用</b>——窗口失焦时走 Electron 全局快捷键，
+              它只发按下事件、拿不到抬起，所以那边自动退化成「按一下切换」。
+            </p>
+          )}
         </Row>
         <Row label="底噪" hint="自己测一下，看它到底听到多少">
           <NoiseFloorProbe baseDb={config.input.thresholdDb} />

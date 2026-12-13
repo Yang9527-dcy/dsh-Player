@@ -85,6 +85,8 @@ export function ChatPage() {
   const [level, setLevel] = useState(-100)
   const [notice, setNotice] = useState('')
   const [calibration, setCalibration] = useState<{ calibrating: boolean; thresholdDb: number } | null>(null)
+  /** 装了原生全局钩子时，快捷键走钩子（全局可用、能长按）；否则走 local/globalShortcut */
+  const [nativeHook, setNativeHook] = useState(false)
   const [screenOn, setScreenOn] = useState(false)
   const [autoOn, setAutoOn] = useState(false)
 
@@ -297,9 +299,32 @@ export function ChatPage() {
     void desktop.setTarget(config.capture.targetId, config.capture.targetName)
   }, [config.capture.targetId, config.capture.targetName])
 
-  // 桌面端：用全局快捷键（游戏在焦点上也能用），按一下开始、再按一下结束
+  // 探测有没有原生全局钩子
   useEffect(() => {
-    if (!desktop) return
+    const bridge = desktop
+    if (!bridge?.capabilities) return
+    void bridge
+      .capabilities()
+      .then((info) => setNativeHook(Boolean(info?.nativeHook)))
+      .catch(() => setNativeHook(false))
+  }, [])
+
+  // 桌面端快捷键：有原生钩子就交给钩子（全局、可长按）；没有才用 globalShortcut
+  useEffect(() => {
+    const bridge = desktop
+    if (!bridge) return
+
+    if (nativeHook) {
+      let alive = true
+      void bridge.setHotkey(config.input.hotkey).then((ok) => {
+        if (!alive) return
+        if (!ok) setNotice(`全局钩子不认识「${config.input.hotkey}」，换一个键试试`)
+      })
+      return () => {
+        alive = false
+      }
+    }
+
     if (isMouseHotkey(config.input.hotkey)) {
       // Electron 的 globalShortcut 只认键盘，鼠标侧键只能在应用窗口有焦点时用
       setNotice('鼠标键只在应用窗口有焦点时生效；游戏里请用键盘键')
@@ -308,11 +333,11 @@ export function ChatPage() {
     // 窗口有焦点时由本地监听处理（能拿到 keyup），别同时占着全局键
     if (document.hasFocus()) return
     let alive = true
-    void desktop.setHotkey(config.input.hotkey).then((ok) => {
+    void bridge.setHotkey(config.input.hotkey).then((ok) => {
       if (!alive) return
       if (!ok) setNotice(`全局快捷键 ${config.input.hotkey} 注册失败，可能被别的程序占了`)
     })
-    const off = desktop.onToggle(() => {
+    const off = bridge.onToggle(() => {
       const controller = controllerRef.current
       if (!controller) return
       if (phaseRef.current === 'off') void controller.beginPtt()
@@ -322,13 +347,32 @@ export function ChatPage() {
       alive = false
       off()
     }
-  }, [config.input.hotkey])
+  }, [config.input.hotkey, nativeHook])
+
+  // 原生钩子的按下/抬起：游戏里也能「按住说话」
+  useEffect(() => {
+    const bridge = desktop
+    if (!bridge || !nativeHook || !bridge.onPttEdge) return
+    return bridge.onPttEdge((edge) => {
+      const current = configRef.current
+      if (current.input.mode !== 'ptt') return
+      const controller = controllerRef.current
+      if (!controller) return
+      if (edge === 'down') {
+        if (current.input.trigger === 'hold') void controller.beginPtt()
+        else if (phaseRef.current === 'off') void controller.beginPtt()
+        else void controller.endPtt()
+      } else if (current.input.trigger === 'hold') {
+        void controller.endPtt()
+      }
+    })
+  }, [nativeHook])
 
   // 窗口被聚焦时把全局快捷键让出来：本地事件能拿到 keyup，才做得了「按住说话」；
   // 失焦（回到游戏里）再交回全局，那边只能切换。
   useEffect(() => {
     const bridge = desktop
-    if (!bridge) return
+    if (!bridge || nativeHook) return
     // 启动时窗口通常已经是聚焦的，不会有 focus 事件，这里主动让一次
     if (document.hasFocus()) void bridge.setHotkey('')
     const onFocus = () => void bridge.setHotkey('')
@@ -341,8 +385,9 @@ export function ChatPage() {
     }
   }, [])
 
-  // 鼠标侧键：窗口内有效（全局鼠标钩子需要原生模块）
+  // 鼠标侧键：没有原生钩子时只在窗口内有效
   useEffect(() => {
+    if (nativeHook) return
     const onDown = (event: MouseEvent) => {
       const current = configRef.current
       if (!isMouseHotkey(current.input.hotkey)) return
@@ -377,8 +422,9 @@ export function ChatPage() {
     }
   }, [])
 
-  // 键盘：窗口有焦点时走本地事件，按设置决定「按住」还是「切换」
+  // 键盘：没有原生钩子时，窗口有焦点就走本地事件
   useEffect(() => {
+    if (nativeHook) return
     const down = (event: KeyboardEvent) => {
       const current = configRef.current
       if (isMouseHotkey(current.input.hotkey)) return

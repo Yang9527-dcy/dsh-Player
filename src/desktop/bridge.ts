@@ -17,6 +17,9 @@ export interface CompanionBridge {
   listTargets: () => Promise<CaptureTarget[]>
   setTarget: (id: string, name: string) => Promise<boolean>
   onToggle: (callback: () => void) => () => void
+  /** 原生全局钩子：有的话按下/抬起都能收到（可在游戏里按住说话） */
+  onPttEdge?: (callback: (edge: 'down' | 'up') => void) => () => void
+  capabilities?: () => Promise<{ nativeHook: boolean; hotkey: string | null }>
 }
 
 declare global {

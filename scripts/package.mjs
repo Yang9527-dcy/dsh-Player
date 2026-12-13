@@ -55,6 +55,14 @@ const appDir = join(outDir, 'resources', 'app')
 await mkdir(appDir, { recursive: true })
 await cp(webDist, join(appDir, 'dist'), { recursive: true })
 await cp(join(root, 'electron'), join(appDir, 'electron'), { recursive: true })
+// 原生全局钩子：运行时 require 得到，必须随包带上
+const nativeModules = ['uiohook-napi', 'node-gyp-build']
+for (const name of nativeModules) {
+  const from = join(root, 'node_modules', name)
+  if (await exists(from)) {
+    await cp(from, join(appDir, 'node_modules', name), { recursive: true })
+  }
+}
 // 图标也放一份在根目录，快捷方式直接指向它，省得去改 exe 资源
 await cp(join(root, 'electron', 'icon.ico'), join(outDir, '伴玩.ico'))
 await writeFile(
