@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { useConfig } from '../config/store'
 import { player } from '../audio'
 import { dbToPercent } from '../audio/vad'
@@ -77,7 +77,7 @@ const PHASE_TEXT: Record<VoicePhase, string> = {
 }
 
 export function ChatPage() {
-  const { config } = useConfig()
+  const { config, update } = useConfig()
   const [entries, setEntries] = useState<Entry[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -487,9 +487,23 @@ export function ChatPage() {
       setAutoOn(false)
       return
     }
+    // 在「按键说话」模式下点它，顺便把模式切过来，省得再去设置页
+    if (config.input.mode !== 'vad') {
+      update((draft) => {
+        draft.input.mode = 'vad'
+      })
+      setNotice('已切换到自动收音')
+    }
     await controller.startAuto()
     setAutoOn(true)
   }
+
+  // 设置里切回按键模式时，把常开的自动收音停掉
+  useEffect(() => {
+    if (config.input.mode === 'vad' || !autoOn) return
+    void controllerRef.current?.stopAuto()
+    setAutoOn(false)
+  }, [config.input.mode, autoOn])
 
   const holding = voicePhase !== 'off'
   const mode = config.input.mode
@@ -518,11 +532,9 @@ export function ChatPage() {
           <Button variant={screenOn ? 'primary' : 'default'} small onClick={toggleScreen}>
             {screenOn ? '屏幕已开' : '开屏幕'}
           </Button>
-          {mode === 'vad' ? (
-            <Button variant={autoOn ? 'primary' : 'default'} small onClick={() => void toggleAuto()}>
-              {autoOn ? '自动收音中' : '自动收音'}
-            </Button>
-          ) : null}
+          <Button variant={autoOn ? 'primary' : 'default'} small onClick={() => void toggleAuto()}>
+            {autoOn ? '自动收音中' : '自动收音'}
+          </Button>
           {busy ? (
             <Button variant="ghost" small onClick={stopTurn}>
               打断
