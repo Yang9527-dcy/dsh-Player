@@ -15,11 +15,12 @@
     "check:live": "node scripts/live-check.mjs",
     "check:full": "node scripts/full-live.mjs",
     "host:standalone": "node scripts/sdk-host.mjs",
-    "check:all": "npm run build && npm run check:segment && npm run check:vad && npm run check:plugin && npm run check:ui && npm run check:electron",
+    "check:all": "npm run build && npm run check:segment && npm run check:merger && npm run check:vad && npm run check:plugin && npm run check:ui && npm run check:electron",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:segment": "esbuild scripts/segment-check.ts --bundle --platform=node --format=esm --outfile=.tmp/segment-check.mjs --log-level=warning && node .tmp/segment-check.mjs",
     "check:vad": "esbuild scripts/vad-check.ts --bundle --platform=node --format=esm --outfile=.tmp/vad-check.mjs --log-level=warning && node .tmp/vad-check.mjs",
+    "check:merger": "esbuild scripts/merger-check.ts --bundle --platform=node --format=esm --outfile=.tmp/merger-check.mjs --log-level=warning && node .tmp/merger-check.mjs",
     "check:plugin": "node scripts/plugin-check.mjs",
     "check:ui": "node scripts/ui-check.mjs",
     "shot": "node scripts/shot.mjs"

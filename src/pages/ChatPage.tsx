@@ -9,6 +9,7 @@ import { ScreenGrabber } from '../vision/screen'
 import { synthesize } from '../services/siliconflow'
 import { createBrain } from '../services/brain'
 import { Segmenter, type Segment } from '../turn/segmenter'
+import { ToneMerger } from '../turn/merger'
 import { TONES } from '../turn/tones'
 import type { SpeechConfig } from '../config/schema'
 import { Button, Pill } from '../components/ui'
@@ -179,6 +180,11 @@ export function ChatPage() {
       spokenChars += segment.text.length
       queue.push(segment)
     }
+    // 同语气的连续分段合成一次，少发几次 TTS；首段仍然立刻走
+    const merger = new ToneMerger()
+    const enqueue = (segment: Segment) => {
+      for (const merged of merger.push(segment)) pushSegment(merged)
+    }
 
     try {
       await player.ensure(configRef.current.speech.sampleRate)
@@ -203,12 +209,13 @@ export function ChatPage() {
             firstToken = Math.round(performance.now() - anchor)
             patchTiming({ firstToken })
           }
-          for (const segment of segmenter.push(event.text)) pushSegment(segment)
+          for (const segment of segmenter.push(event.text)) enqueue(segment)
         }
         if (event.type === 'error') throw new Error(event.message)
       }
       const tail = segmenter.flush()
-      if (tail) pushSegment(tail)
+      if (tail) enqueue(tail)
+      for (const rest of merger.flush()) pushSegment(rest)
       await queue.drain()
 
       if (produced === 0) {
@@ -413,6 +420,9 @@ export function ChatPage() {
   const triggerLabel = isMouseHotkey(config.input.hotkey)
     ? mouseHotkeyLabel(config.input.hotkey)
     : config.input.hotkey
+  // 鼠标键和网页里都能做「按住说话」；键盘的全局快捷键只有按下事件，只能切换
+  const holdToTalk = !isDesktop || isMouseHotkey(config.input.hotkey)
+  const triggerHint = holdToTalk ? `按住 ${triggerLabel} 说话，松开发送` : `按 ${triggerLabel} 开始，再按一次结束`
 
   return (
     <div className="chat">
@@ -420,9 +430,9 @@ export function ChatPage() {
         <div>
           <h1>对话</h1>
           <p>
-            {isDesktop
-              ? `按 ${triggerLabel} 开始说话，再按一次结束；说完会自动带一张截图。`
-              : `按住 ${triggerLabel} 说话，说完松手；自动模式则按底噪断句。`}
+            {holdToTalk
+              ? `${triggerHint}；说完会自动带一张截图。`
+              : `${triggerHint}；自动模式则按底噪断句。`}
           </p>
         </div>
         <div className="chat-head-actions">
@@ -452,7 +462,7 @@ export function ChatPage() {
             <h2>先说一句话</h2>
             <p>
               在设置里填好硅基流动的 API Key，点「试听两句」确认音色；
-              按住 {triggerLabel} 说话，或者直接在下面打字。
+              {triggerHint}，或者直接在下面打字。
             </p>
           </div>
         ) : null}
@@ -520,9 +530,7 @@ export function ChatPage() {
         <div className="meter">
           <div className="meter-fill" style={{ width: `${dbToPercent(level)}%` }} />
         </div>
-        <span className="status-hint">
-          {notice || (isDesktop ? `按 ${triggerLabel} 开始 / 再按结束` : `按住 ${triggerLabel} 说话`)}
-        </span>
+        <span className="status-hint">{notice || triggerHint}</span>
       </div>
 
       <div className="composer">
@@ -530,29 +538,29 @@ export function ChatPage() {
           type="button"
           className={holding ? 'mic-btn mic-btn-on' : 'mic-btn'}
           onClick={
-            isDesktop
-              ? () => {
+            holdToTalk
+              ? undefined
+              : () => {
                   const controller = controllerRef.current
                   if (!controller) return
                   if (phaseRef.current === 'off') void controller.beginPtt()
                   else void controller.endPtt()
                 }
-              : undefined
           }
-          onPointerDown={isDesktop ? undefined : () => void controllerRef.current?.beginPtt()}
-          onPointerUp={isDesktop ? undefined : () => void controllerRef.current?.endPtt()}
-          onPointerLeave={isDesktop ? undefined : () => void controllerRef.current?.endPtt()}
+          onPointerDown={holdToTalk ? () => void controllerRef.current?.beginPtt() : undefined}
+          onPointerUp={holdToTalk ? () => void controllerRef.current?.endPtt() : undefined}
+          onPointerLeave={holdToTalk ? () => void controllerRef.current?.endPtt() : undefined}
           disabled={mode === 'vad'}
         >
           {voicePhase === 'listening'
-            ? isDesktop
-              ? '再按结束'
-              : '松开发送'
+            ? holdToTalk
+              ? '松开发送'
+              : '再按结束'
             : voicePhase === 'recognizing'
               ? '识别中'
-              : isDesktop
-                ? `按 ${triggerLabel} 说话`
-                : '按住说'}
+              : holdToTalk
+                ? '按住说'
+                : `按 ${triggerLabel} 说话`}
         </button>
         <textarea
           className="composer-input"

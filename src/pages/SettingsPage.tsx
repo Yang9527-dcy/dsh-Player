@@ -407,17 +407,27 @@ export function SettingsPage() {
 }
 
 function NoiseFloorProbe({ baseDb }: { baseDb: number }) {
+  const { update } = useConfig()
   const [state, setState] = useState<'idle' | 'measuring' | 'done' | 'error'>('idle')
   const [result, setResult] = useState<NoiseFloorResult | null>(null)
+  const [applied, setApplied] = useState<number | null>(null)
   const [level, setLevel] = useState(-100)
   const [error, setError] = useState('')
 
   const run = async () => {
     setError('')
     setResult(null)
+    setApplied(null)
     setState('measuring')
     try {
-      setResult(await measureNoiseFloor({ baseDb, onLevel: setLevel }))
+      const measured = await measureNoiseFloor({ baseDb, onLevel: setLevel })
+      setResult(measured)
+      // 测完直接写进去，不给用户抄数字的机会
+      const value = Math.round(measured.thresholdDb)
+      update((draft) => {
+        draft.input.thresholdDb = value
+      })
+      setApplied(value)
       setState('done')
     } catch (err) {
       setError(message(err))
@@ -439,8 +449,13 @@ function NoiseFloorProbe({ baseDb }: { baseDb: number }) {
       </div>
       {result ? (
         <p className="probe-result">
-          实测底噪 <b>{Math.round(result.floorDb)} dB</b> → 自动模式会用{' '}
-          <b>{Math.round(result.thresholdDb)} dB</b> 作为开口阈值
+          实测底噪 <b>{Math.round(result.floorDb)} dB</b>
+          {applied !== null ? (
+            <>
+              {' '}
+              → 已把触发阈值设为 <b>{applied} dB</b>，自动收音立刻按这个走。
+            </>
+          ) : null}
           <span className="probe-meta">（{result.frames} 帧）</span>
         </p>
       ) : null}
