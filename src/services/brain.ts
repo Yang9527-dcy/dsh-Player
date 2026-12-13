@@ -27,11 +27,19 @@ export interface BrainClient {
   dispose(): void
 }
 
+export interface BridgeModel {
+  provider: string
+  id: string
+  name: string
+  inputModalities: string[] | null
+  reasoning: { efforts: Array<{ id: string; name: string }>; defaultEffort: string | null } | null
+}
+
 /** 桥的健康信息，用来在设置页挑模型。 */
 export interface BridgeHealth {
   ok: boolean
   providers: Array<{ id: string; name: string }>
-  models: Array<{ provider: string; id: string; name: string; inputModalities: string[] | null }>
+  models: BridgeModel[]
   defaults: { provider: string; model: string }
 }
 
@@ -74,7 +82,7 @@ export class DshBridge implements BrainClient {
   constructor(
     private endpoint: string,
     private token: string,
-    private route: { provider?: string; model?: string } = {},
+    private route: { provider?: string; model?: string; reasoningEffort?: string } = {},
   ) {}
 
   dispose(): void {
@@ -107,6 +115,7 @@ export class DshBridge implements BrainClient {
           temperature: turn.temperature,
           provider: this.route.provider || undefined,
           model: this.route.model || undefined,
+          reasoningEffort: this.route.reasoningEffort || undefined,
         }),
         signal,
       })
@@ -225,6 +234,7 @@ export function createBrain(config: AppConfig): BrainClient {
     return new DshBridge(config.brain.endpoint, config.brain.token, {
       provider: config.brain.provider,
       model: config.brain.model,
+      reasoningEffort: config.brain.reasoningEffort,
     })
   }
   return new DemoBrain()

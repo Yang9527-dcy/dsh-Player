@@ -40,6 +40,7 @@ export function apply(ctx, config = {}) {
     token: typeof config.token === 'string' ? config.token.trim() : '',
     provider: typeof config.provider === 'string' ? config.provider.trim() : '',
     model: typeof config.model === 'string' ? config.model.trim() : '',
+    reasoningEffort: typeof config.reasoningEffort === 'string' ? config.reasoningEffort.trim() : '',
   }
 
   const server = http.createServer((req, res) => {
@@ -124,16 +125,36 @@ async function handle(ctx, settings, req, res) {
 async function health(ctx, settings) {
   const providers = listProviders(ctx)
   const models = await listModels(ctx)
+
+  // 顺带把每个模型支持的「思考强度」问出来，界面上才能给出可选项
+  const detailed = []
+  for (const model of models) {
+    const entry = {
+      provider: model.provider,
+      id: model.id,
+      name: model.name ?? model.id,
+      inputModalities: model.inputModalities ?? null,
+      reasoning: null,
+    }
+    try {
+      const info = await ctx.llm.resolveModelInfo(model.provider, model.id)
+      if (info?.reasoning) {
+        entry.reasoning = {
+          efforts: (info.reasoning.efforts ?? []).map((effort) => ({ id: effort.id, name: effort.name ?? effort.id })),
+          defaultEffort: info.reasoning.defaultEffort ?? null,
+        }
+      }
+    } catch (error) {
+      console.warn(`[voice-bridge] 读取 ${model.provider}/${model.id} 的模型信息失败：${error?.message ?? error}`)
+    }
+    detailed.push(entry)
+  }
+
   return {
     ok: true,
     turn: '/v1/turn',
     providers: providers.map((item) => ({ id: item.id, name: item.name ?? item.id })),
-    models: models.map((item) => ({
-      provider: item.provider,
-      id: item.id,
-      name: item.name ?? item.id,
-      inputModalities: item.inputModalities ?? null,
-    })),
+    models: detailed,
     defaults: { provider: settings.provider, model: settings.model },
   }
 }
@@ -188,6 +209,14 @@ async function turn(ctx, settings, req, res) {
 
     send({ type: 'start', provider: route.provider, model: route.model })
 
+    // 思考强度：请求里带就用请求的，否则用插件配置；都没给就用模型默认
+    const requestedEffort =
+      typeof payload.reasoningEffort === 'string' && payload.reasoningEffort.trim()
+        ? payload.reasoningEffort.trim()
+        : typeof settings.reasoningEffort === 'string' && settings.reasoningEffort.trim()
+          ? settings.reasoningEffort.trim()
+          : undefined
+
     const stream = ctx.llm.stream({
       provider: route.provider,
       model: route.model,
@@ -195,6 +224,7 @@ async function turn(ctx, settings, req, res) {
       messages,
       maxTokens: positiveInt(payload.maxTokens),
       temperature: typeof payload.temperature === 'number' ? payload.temperature : undefined,
+      reasoningEffort: requestedEffort,
       signal: controller.signal,
     })
 

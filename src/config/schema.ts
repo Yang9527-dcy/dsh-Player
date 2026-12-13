@@ -15,6 +15,8 @@ export interface BrainConfig {
   systemPrompt: string
   /** 当前用的是哪个人设预设；'custom' 表示用户自己改过，不再自动升级 */
   personaId?: string
+  /** 思考强度（模型定义的档位 id，例如 deepseek 的 off/low/high/max）；留空用模型默认 */
+  reasoningEffort?: string
 }
 
 export interface SpeechConfig {

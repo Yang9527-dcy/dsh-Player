@@ -61,6 +61,14 @@ const cases: Array<{ name: string; input: string; chunk?: number; expect: Out[] 
     ],
   },
   {
+    name: '中文语气标签也要吃掉',
+    input: '[tone:急切]别交！[急]稳住补兵。',
+    expect: [
+      { tone: 'neutral', text: '别交！' },
+      { tone: 'neutral', text: '稳住补兵。' },
+    ],
+  },
+  {
     name: '句中出现语气切换',
     input: '嗯？[curious]你卡在这儿多久了？',
     expect: [

@@ -14,8 +14,10 @@ const TAG_LOOKAHEAD = 16
 
 const CUT_CHARS = new Set(['。', '！', '？', '；', '…', '，', '!', '?', ';', ',', '\n'])
 
-const LEAD_TAG = /^\s*\[(?:tone\s*[=:]\s*)?([A-Za-z_-]{2,20})\]\s*/i
-const ANY_TAG = /\[(?:tone\s*[=:]\s*)?([A-Za-z_-]{2,20})\]/i
+// 模型不一定守格式：`[happy]`、`[tone=happy]`、`[tone:急切]`、`[急]` 都出现过。
+// 这里统一把「方括号里不超过 12 个字」当作语气标记吃掉，认不出就忽略、不念出来。
+const LEAD_TAG = /^\s*\[([^[\]]{1,12})\]\s*/
+const ANY_TAG = /\[([^[\]]{1,12})\]/
 
 /**
  * 把大脑吐出的流式文本切成「带语气的段」。
@@ -47,7 +49,8 @@ export class Segmenter {
       // 1. 开头就是完整的语气标记，吃掉它
       const lead = LEAD_TAG.exec(this.buffer)
       if (lead) {
-        const name = lead[1].toLowerCase()
+        // 兼容 [tone=happy] / [tone:happy] 这类写法
+        const name = lead[1].toLowerCase().replace(/^tone\s*[=:]\s*/, '').trim()
         this.buffer = this.buffer.slice(lead[0].length)
         if (isTone(name)) this.tone = name
         continue
@@ -114,8 +117,8 @@ export class Segmenter {
 
 /** 去掉残留标记、Markdown 噪音与首尾标点。 */
 export function cleanText(raw: string): string {
-  let text = raw.replace(/\[(?:tone\s*[=:]\s*)?[A-Za-z_-]{2,20}\]/gi, '')
-  text = text.replace(/\[[A-Za-z_-]{0,20}$/, '')
+  let text = raw.replace(/\[[^[\]]{1,12}\]/g, '')
+  text = text.replace(/\[[^[\]]{0,12}$/, '')
   text = text.replace(/[*_`~#>]+/g, '')
   text = text.replace(/\s+/g, ' ')
   text = text.replace(/^[\s，。！？；、,.!?;:：…]+/, '')

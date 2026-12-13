@@ -240,6 +240,14 @@ export function SettingsPage() {
             onChange={(value) => update((draft) => void (draft.brain.temperature = value))}
           />
         </Row>
+        <Row label="思考强度" hint="off 最快最省；deepseek 系默认是 high">
+          <TextInput
+            value={config.brain.reasoningEffort ?? ''}
+            mono
+            placeholder="留空 = 模型默认"
+            onChange={(value) => update((draft) => void (draft.brain.reasoningEffort = value))}
+          />
+        </Row>
         <Row label="最大输出" hint="token 上限，越小越快">
           <Slider
             value={config.brain.maxTokens}
@@ -756,6 +764,34 @@ function BrainProbe() {
               模型留空 → 自动用 <b>{autoPick.provider}/{autoPick.id}</b>
               {autoPick.inputModalities?.includes('image') ? '（带视觉）' : '（注意：这个没有视觉）'}
             </p>
+          ) : null}
+          {(health.models.find((model) => model.id === config.brain.model) ?? autoPick)?.reasoning ? (
+            <div className="model-chips" style={{ marginBottom: 8 }}>
+              <span className="probe-note">思考强度：</span>
+              <button
+                type="button"
+                className={!config.brain.reasoningEffort ? 'model-chip model-chip-on' : 'model-chip'}
+                onClick={() => update((draft) => void (draft.brain.reasoningEffort = ''))}
+              >
+                默认
+                {(health.models.find((model) => model.id === config.brain.model) ?? autoPick)?.reasoning
+                  ?.defaultEffort
+                  ? `（${(health.models.find((model) => model.id === config.brain.model) ?? autoPick)?.reasoning?.defaultEffort}）`
+                  : ''}
+              </button>
+              {(health.models.find((model) => model.id === config.brain.model) ?? autoPick)?.reasoning?.efforts.map(
+                (effort) => (
+                  <button
+                    type="button"
+                    key={effort.id}
+                    className={config.brain.reasoningEffort === effort.id ? 'model-chip model-chip-on' : 'model-chip'}
+                    onClick={() => update((draft) => void (draft.brain.reasoningEffort = effort.id))}
+                  >
+                    <b>{effort.id}</b>
+                  </button>
+                ),
+              )}
+            </div>
           ) : null}
           <div className="model-chips">
             {health.models.length === 0 ? <span className="probe-note">这个路由没有可用模型</span> : null}
