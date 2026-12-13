@@ -646,6 +646,89 @@ body {
   font-family: var(--mono);
 }
 
+/* ---------- 模型 / 档位小标签 ---------- */
+
+.models {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.models-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.model-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.model-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--glass-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.model-chip:hover {
+  border-color: rgba(51, 144, 236, 0.45);
+}
+.model-chip b {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.model-chip i {
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--dim);
+}
+.model-chip em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--warn);
+}
+.model-chip-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.model-chip-on i {
+  color: var(--accent);
+  opacity: 0.75;
+}
+
+.models-effort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+}
+.models-effort-label {
+  font-size: 11.5px;
+  color: var(--muted);
+  flex: none;
+}
+
 /* ---------- 语气 ---------- */
 
 .tone-neutral {

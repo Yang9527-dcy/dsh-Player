@@ -738,6 +738,8 @@ function BrainProbe() {
   // 和插件里的选路规则保持一致：优先第一个带视觉的模型
   const autoPick =
     health?.models.find((model) => model.inputModalities?.includes('image')) ?? health?.models[0] ?? null
+  // 当前实际会用的模型（用户选过就用选的，否则用自动挑的那个）
+  const focused = health?.models.find((model) => model.id === config.brain.model) ?? autoPick
 
   return (
     <div className="probe">
@@ -765,34 +767,6 @@ function BrainProbe() {
               {autoPick.inputModalities?.includes('image') ? '（带视觉）' : '（注意：这个没有视觉）'}
             </p>
           ) : null}
-          {(health.models.find((model) => model.id === config.brain.model) ?? autoPick)?.reasoning ? (
-            <div className="model-chips" style={{ marginBottom: 8 }}>
-              <span className="probe-note">思考强度：</span>
-              <button
-                type="button"
-                className={!config.brain.reasoningEffort ? 'model-chip model-chip-on' : 'model-chip'}
-                onClick={() => update((draft) => void (draft.brain.reasoningEffort = ''))}
-              >
-                默认
-                {(health.models.find((model) => model.id === config.brain.model) ?? autoPick)?.reasoning
-                  ?.defaultEffort
-                  ? `（${(health.models.find((model) => model.id === config.brain.model) ?? autoPick)?.reasoning?.defaultEffort}）`
-                  : ''}
-              </button>
-              {(health.models.find((model) => model.id === config.brain.model) ?? autoPick)?.reasoning?.efforts.map(
-                (effort) => (
-                  <button
-                    type="button"
-                    key={effort.id}
-                    className={config.brain.reasoningEffort === effort.id ? 'model-chip model-chip-on' : 'model-chip'}
-                    onClick={() => update((draft) => void (draft.brain.reasoningEffort = effort.id))}
-                  >
-                    <b>{effort.id}</b>
-                  </button>
-                ),
-              )}
-            </div>
-          ) : null}
           <div className="model-chips">
             {health.models.length === 0 ? <span className="probe-note">这个路由没有可用模型</span> : null}
             {health.models.map((model) => {
@@ -817,6 +791,33 @@ function BrainProbe() {
               )
             })}
           </div>
+
+          {focused?.reasoning ? (
+            <div className="models-effort">
+              <span className="models-effort-label">思考强度</span>
+              <div className="model-chips">
+                <button
+                  type="button"
+                  className={!config.brain.reasoningEffort ? 'model-chip model-chip-on' : 'model-chip'}
+                  onClick={() => update((draft) => void (draft.brain.reasoningEffort = ''))}
+                >
+                  默认{focused.reasoning.defaultEffort ? `（${focused.reasoning.defaultEffort}）` : ''}
+                </button>
+                {focused.reasoning.efforts.map((effort) => (
+                  <button
+                    type="button"
+                    key={effort.id}
+                    className={config.brain.reasoningEffort === effort.id ? 'model-chip model-chip-on' : 'model-chip'}
+                    onClick={() => update((draft) => void (draft.brain.reasoningEffort = effort.id))}
+                    title={effort.name}
+                  >
+                    <b>{effort.id}</b>
+                  </button>
+                ))}
+              </div>
+              <span className="probe-note">off 最快最省，high 会先想很久</span>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
