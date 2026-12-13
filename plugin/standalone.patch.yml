@@ -1,0 +1,7 @@
+# 仅用于本地验证：把一个独立的 DSH 运行时挂上 voice-bridge，端口错开不影响桌面端。
+- insert:
+    - id: voice-bridge-standalone
+      name: 'file:///E:/dsh%20player/plugin/index.js'
+      config:
+        port: 7833
+        token: ''

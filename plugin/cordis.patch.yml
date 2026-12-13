@@ -1,0 +1,8 @@
+- insert:
+    - id: voice-bridge
+      name: '@local/dsh-voice-bridge'
+      config:
+        port: 7811
+        token: ''
+        provider: ''
+        model: ''

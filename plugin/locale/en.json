@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Voice bridge",
+    "description": "Local HTTP bridge for the companion app. It turns one screenshot plus one sentence into a streamed model reply over 127.0.0.1, reusing this DSH's model route and credentials. It never exposes tools and never writes to a session."
+  }
+}
