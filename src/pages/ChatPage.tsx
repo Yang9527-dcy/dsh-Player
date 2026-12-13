@@ -3,7 +3,7 @@ import { useConfig } from '../config/store'
 import { player } from '../audio'
 import { dbToPercent } from '../audio/vad'
 import { matchesHotkey, isTypingTarget, isMouseHotkey, matchesMouseHotkey, mouseHotkeyLabel } from '../pipeline/hotkey'
-import { desktop, isDesktop } from '../desktop/bridge'
+import { desktop } from '../desktop/bridge'
 import { VoiceController, type VoicePhase } from '../pipeline/voice'
 import { ScreenGrabber } from '../vision/screen'
 import { synthesize } from '../services/siliconflow'
@@ -305,6 +305,8 @@ export function ChatPage() {
       setNotice('鼠标键只在应用窗口有焦点时生效；游戏里请用键盘键')
       return
     }
+    // 窗口有焦点时由本地监听处理（能拿到 keyup），别同时占着全局键
+    if (document.hasFocus()) return
     let alive = true
     void desktop.setHotkey(config.input.hotkey).then((ok) => {
       if (!alive) return
@@ -322,7 +324,24 @@ export function ChatPage() {
     }
   }, [config.input.hotkey])
 
-  // 鼠标侧键：只在窗口有焦点时收得到（浏览器的安全限制 + Electron 全局钩子的限制）
+  // 窗口被聚焦时把全局快捷键让出来：本地事件能拿到 keyup，才做得了「按住说话」；
+  // 失焦（回到游戏里）再交回全局，那边只能切换。
+  useEffect(() => {
+    const bridge = desktop
+    if (!bridge) return
+    // 启动时窗口通常已经是聚焦的，不会有 focus 事件，这里主动让一次
+    if (document.hasFocus()) void bridge.setHotkey('')
+    const onFocus = () => void bridge.setHotkey('')
+    const onBlur = () => void bridge.setHotkey(configRef.current.input.hotkey)
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('blur', onBlur)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('blur', onBlur)
+    }
+  }, [])
+
+  // 鼠标侧键：窗口内有效（全局鼠标钩子需要原生模块）
   useEffect(() => {
     const onDown = (event: MouseEvent) => {
       const current = configRef.current
@@ -331,7 +350,11 @@ export function ChatPage() {
       event.preventDefault()
       const controller = controllerRef.current
       if (!controller) return
-      if (current.input.mode === 'ptt') {
+      if (current.input.mode !== 'ptt') {
+        // 自动收音模式下这两个键不参与
+        return
+      }
+      if (current.input.trigger === 'hold') {
         void controller.beginPtt()
       } else if (phaseRef.current === 'off') {
         void controller.beginPtt()
@@ -341,7 +364,8 @@ export function ChatPage() {
     }
     const onUp = (event: MouseEvent) => {
       const current = configRef.current
-      if (!isMouseHotkey(current.input.hotkey) || current.input.mode !== 'ptt') return
+      if (current.input.trigger !== 'hold' || current.input.mode !== 'ptt') return
+      if (!isMouseHotkey(current.input.hotkey)) return
       if (!matchesMouseHotkey(event, current.input.hotkey)) return
       void controllerRef.current?.endPtt()
     }
@@ -353,21 +377,27 @@ export function ChatPage() {
     }
   }, [])
 
-  // PTT：按下开始、松开结束；焦点在输入框里时不抢
+  // 键盘：窗口有焦点时走本地事件，按设置决定「按住」还是「切换」
   useEffect(() => {
-    if (isDesktop) return
     const down = (event: KeyboardEvent) => {
       const current = configRef.current
-      if (event.repeat || current.input.mode !== 'ptt') return
       if (isMouseHotkey(current.input.hotkey)) return
+      if (current.input.mode !== 'ptt') return
       if (isTypingTarget(event.target)) return
       if (!matchesHotkey(event, current.input.hotkey)) return
       event.preventDefault()
-      void controllerRef.current?.beginPtt()
+      if (event.repeat) return
+      if (current.input.trigger === 'hold') {
+        void controllerRef.current?.beginPtt()
+      } else if (phaseRef.current === 'off') {
+        void controllerRef.current?.beginPtt()
+      } else {
+        void controllerRef.current?.endPtt()
+      }
     }
     const up = (event: KeyboardEvent) => {
       const current = configRef.current
-      if (current.input.mode !== 'ptt') return
+      if (current.input.trigger !== 'hold' || current.input.mode !== 'ptt') return
       if (isMouseHotkey(current.input.hotkey)) return
       if (!matchesHotkey(event, current.input.hotkey)) return
       void controllerRef.current?.endPtt()
@@ -420,8 +450,8 @@ export function ChatPage() {
   const triggerLabel = isMouseHotkey(config.input.hotkey)
     ? mouseHotkeyLabel(config.input.hotkey)
     : config.input.hotkey
-  // 鼠标键和网页里都能做「按住说话」；键盘的全局快捷键只有按下事件，只能切换
-  const holdToTalk = !isDesktop || isMouseHotkey(config.input.hotkey)
+  // 触发方式由用户选：按住说话 / 按一下切换
+  const holdToTalk = config.input.trigger === 'hold'
   const triggerHint = holdToTalk ? `按住 ${triggerLabel} 说话，松开发送` : `按 ${triggerLabel} 开始，再按一次结束`
 
   return (

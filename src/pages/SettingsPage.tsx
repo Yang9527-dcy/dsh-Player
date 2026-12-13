@@ -333,6 +333,16 @@ export function SettingsPage() {
             onChange={(value) => update((draft) => void (draft.input.mode = value))}
           />
         </Row>
+        <Row label="触发方式" hint="长按更像对讲机；切换适合鼠标侧键和后台热键">
+          <Segmented
+            value={config.input.trigger}
+            options={[
+              { value: 'hold', label: '按住说话' },
+              { value: 'toggle', label: '按一下切换' },
+            ]}
+            onChange={(value) => update((draft) => void (draft.input.trigger = value))}
+          />
+        </Row>
         <Row label="快捷键">
           <div className="inline">
             <HotkeyRecorder
@@ -350,8 +360,9 @@ export function SettingsPage() {
         </Row>
         <Row label="快捷键说明" wide>
           <p className="probe-note">
-            支持键盘键和鼠标键（中键 / 侧键 1 / 侧键 2）。<b>鼠标键只在应用窗口有焦点时生效</b>——
-            Electron 的全局快捷键只支持键盘，想在游戏里按鼠标侧键需要额外的原生钩子。
+            支持键盘键和鼠标键（中键 / 侧键 1 / 侧键 2）。<b>「按住说话」只在应用窗口有焦点时可用</b>——
+            窗口失焦时走的是 Electron 全局快捷键，它只发按下事件、拿不到抬起，所以那边自动退化成「按一下切换」。
+            想在游戏里也能按住说，需要额外的原生键盘/鼠标钩子。
           </p>
         </Row>
         <Row label="底噪" hint="自己测一下，看它到底听到多少">

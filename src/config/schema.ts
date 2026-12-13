@@ -34,6 +34,8 @@ export interface SpeechConfig {
 
 export interface InputConfig {
   mode: InputMode
+  /** 触发方式：按住说话 / 按一下切换 */
+  trigger: 'hold' | 'toggle'
   hotkey: string
   thresholdDb: number
   silenceMs: number
@@ -230,6 +232,7 @@ export function createDefaultConfig(): AppConfig {
     },
     input: {
       mode: 'ptt',
+      trigger: 'hold',
       hotkey: 'F8',
       thresholdDb: -45,
       silenceMs: 700,

@@ -32,6 +32,28 @@ function authHeaders(cfg: SpeechConfig): HeadersInit {
   return { Authorization: `Bearer ${cfg.apiKey.trim()}` }
 }
 
+/** 429 是限流，不是配置错：等一秒自动重试一次，还失败就明确告诉用户。 */
+async function withRateLimitRetry<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (!(error instanceof SpeechError) || error.status !== 429) throw error
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    if (signal?.aborted) throw error
+    try {
+      return await run()
+    } catch (second) {
+      if (second instanceof SpeechError && second.status === 429) {
+        throw new SpeechError(
+          '服务端限流了（429 RPM limit exceeded）：这一分钟请求太多。等十几秒再说话，或者换一个不限流的识别/合成模型。',
+          429,
+        )
+      }
+      throw second
+    }
+  }
+}
+
 function endpoint(cfg: SpeechConfig, path: string): string {
   return `${cfg.baseUrl.replace(/\/+$/, '')}${path}`
 }
@@ -82,13 +104,19 @@ export async function synthesize(
   signal?: AbortSignal,
 ): Promise<Response> {
   if (!cfg.apiKey.trim()) throw new SpeechError('还没有填写 API Key')
-  const res = await fetch(endpoint(cfg, '/audio/speech'), {
-    method: 'POST',
-    headers: { ...authHeaders(cfg), 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildTtsBody(text, cfg, options)),
+  const res = await withRateLimitRetry(
+    () =>
+      fetch(endpoint(cfg, '/audio/speech'), {
+        method: 'POST',
+        headers: { ...authHeaders(cfg), 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildTtsBody(text, cfg, options)),
+        signal,
+      }).then(async (response) => {
+        if (!response.ok) throw new SpeechError(await describe(response), response.status)
+        return response
+      }),
     signal,
-  })
-  if (!res.ok) throw new SpeechError(await describe(res), res.status)
+  )
   if (!res.body) throw new SpeechError('服务端没有返回音频流')
   return res
 }
@@ -105,18 +133,21 @@ export async function transcribe(
 
   for (const model of models) {
     try {
-      const form = new FormData()
-      form.append('file', audio, audio.type.includes('wav') ? 'speech.wav' : 'speech.webm')
-      form.append('model', model)
-      const res = await fetch(endpoint(cfg, '/audio/transcriptions'), {
-        method: 'POST',
-        headers: authHeaders(cfg),
-        body: form,
-        signal,
-      })
-      if (!res.ok) throw new SpeechError(await describe(res), res.status)
-      const payload = (await res.json()) as { text?: string }
-      return (payload.text ?? '').trim()
+      const text = await withRateLimitRetry(async () => {
+        const form = new FormData()
+        form.append('file', audio, audio.type.includes('wav') ? 'speech.wav' : 'speech.webm')
+        form.append('model', model)
+        const res = await fetch(endpoint(cfg, '/audio/transcriptions'), {
+          method: 'POST',
+          headers: authHeaders(cfg),
+          body: form,
+          signal,
+        })
+        if (!res.ok) throw new SpeechError(await describe(res), res.status)
+        const payload = (await res.json()) as { text?: string }
+        return (payload.text ?? '').trim()
+      }, signal)
+      return text
     } catch (error) {
       lastError = error
       if (signal?.aborted) throw error
