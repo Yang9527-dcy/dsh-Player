@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { APP_VERSION } from './config/schema'
 import { useConfig } from './config/store'
 import { ChatPage } from './pages/ChatPage'
@@ -8,25 +8,15 @@ import iconUrl from './assets/icon.svg'
 
 type Route = 'chat' | 'settings'
 
-function routeFromHash(): Route {
-  return window.location.hash.replace('#', '') === 'chat' ? 'chat' : 'settings'
-}
-
 export function App() {
-  const [route, setRoute] = useState<Route>(routeFromHash)
+  // 纯内存路由：不用 location.hash。
+  // 鼠标侧键在 Windows 上是「后退/前进」系统命令，页面里 preventDefault 拦不住；
+  // 一旦路由挂在 hash 上，按一下侧键就会跳页并把正在录的音掐掉。
+  const [route, setRoute] = useState<Route>('settings')
   const { config } = useConfig()
   const keyReady = config.speech.apiKey.trim().length > 0
 
-  useEffect(() => {
-    const onHash = () => setRoute(routeFromHash())
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [])
-
-  const go = (next: Route) => {
-    window.location.hash = next
-    setRoute(next)
-  }
+  const go = (next: Route) => setRoute(next)
 
   return (
     <div className="app">

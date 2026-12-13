@@ -43,6 +43,9 @@ function createWindow() {
     return { action: 'deny' }
   })
 
+  // 鼠标侧键 / 拖放文件都不该把页面导航走
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+
   if (isDev) void win.loadURL(DEV_URL)
   else void win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
 }

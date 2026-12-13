@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 桌面应用 × 真实 DSH 桥：在 Electron 里打一句，看模型是不是真的回了。
  * 前提：scripts/sdk-host.mjs 已经把 voice-bridge 起在 7833。
  * 用法：node scripts/desktop-live.mjs [endpoint]
@@ -32,9 +32,7 @@ try {
 
   await win.reload()
   await win.waitForTimeout(1200)
-  await win.evaluate(() => {
-    window.location.hash = 'chat'
-  })
+  await win.getByRole('button', { name: '对话' }).click()
   await win.waitForTimeout(800)
 
   await win.fill('.composer-input', '这关我卡了好久，给我点提示')

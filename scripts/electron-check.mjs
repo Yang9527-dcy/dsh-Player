@@ -70,6 +70,15 @@ try {
     check(false, '找到自己的窗口')
   }
 
+  // 鼠标侧键 = 系统级「后退」：历史回退不能让界面跳页
+  await win.getByRole('button', { name: '对话' }).click()
+  await win.waitForTimeout(400)
+  const beforeBack = await win.evaluate(() => document.querySelector('h1')?.textContent ?? '')
+  await win.evaluate(() => window.history.back())
+  await win.waitForTimeout(700)
+  const afterBack = await win.evaluate(() => document.querySelector('h1')?.textContent ?? '')
+  check(beforeBack === '对话' && afterBack === '对话', '历史回退不会把页面跳走', `${beforeBack} → ${afterBack}`)
+
   await win.screenshot({ path: join(tmpdir(), 'companion-electron.png') })
   console.log(`screenshot: ${join(tmpdir(), 'companion-electron.png')}`)
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 全链路：假麦克风 → 假 ASR → 真实 DSH 大脑（带真实截图）→ 假 TTS → 播放。
  * 只把两个厂商接口替换成本地假服务，其余全是真的。
  * 用法：node scripts/full-live.mjs
@@ -119,9 +119,7 @@ try {
 
   await win.reload()
   await win.waitForTimeout(1200)
-  await win.evaluate(() => {
-    window.location.hash = 'chat'
-  })
+  await win.getByRole('button', { name: '对话' }).click()
   await win.waitForTimeout(800)
 
   // 开屏幕：之后每一轮都会带一张真实截图
@@ -204,9 +202,7 @@ try {
   })
   await win.reload()
   await win.waitForTimeout(1200)
-  await win.evaluate(() => {
-    window.location.hash = 'chat'
-  })
+  await win.getByRole('button', { name: '对话' }).click()
   await win.waitForTimeout(800)
   await win.getByRole('button', { name: '开屏幕' }).click()
   await win.waitForTimeout(500)

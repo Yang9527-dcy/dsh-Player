@@ -119,7 +119,7 @@ const check = (ok, label, detail = '') => {
 
 try {
   // ---------- 默认（空配置）----------
-  await page.goto(`${base}/#settings`, { waitUntil: 'networkidle' })
+  await page.goto(base + '/', { waitUntil: 'networkidle' })
   check(await page.locator('h1', { hasText: '设置' }).isVisible(), '设置页渲染')
   check((await page.locator('input[type="password"]').first().inputValue()) === '', 'API Key 默认留空')
 
@@ -143,7 +143,9 @@ try {
   check(demoText.length > 0, '演示大脑返回文本')
 
   // ---------- 按住 F8 说话（假麦克风）----------
-  await page.goto(`${base}/#chat`, { waitUntil: 'networkidle' })
+  await page.goto(base + '/', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: '对话' }).click()
+  await page.waitForTimeout(300)
   await page.locator('body').click({ position: { x: 5, y: 5 } })
   await page.keyboard.down('F8')
   await page.waitForFunction(
@@ -169,9 +171,14 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('companion.config.v1', JSON.stringify({ input: { mode: 'vad' } }))
   })
-  await page.goto(`${base}/#chat`, { waitUntil: 'networkidle' })
+  await page.goto(base + '/', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: '对话' }).click()
+  await page.waitForTimeout(300)
   await page.reload({ waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: '自动收音' }).click()
+  await page.getByRole('button', { name: '对话' }).click()
+  await page.waitForTimeout(300)
+  // 限定在对话页头部：设置页的「自动收音」是分段控件，同名会误点
+  await page.locator('.chat-head').getByRole('button', { name: '自动收音' }).click()
   await page.waitForFunction(
     () => (document.querySelector('.status-hint')?.textContent ?? '').includes('API Key'),
     { timeout: 20000 },
@@ -184,7 +191,7 @@ try {
     { timeout: 8000 },
   )
   check(true, '识别结束后录音仍在继续')
-  await page.getByRole('button', { name: '自动收音中' }).click()
+  await page.locator('.chat-head').getByRole('button', { name: '自动收音中' }).click()
 
   // ---------- 超长回答要被截断，别念三十秒 ----------
   const longBridge = await startFakeBridge(7823, {
@@ -201,9 +208,7 @@ try {
     7823,
   )
   await page.reload({ waitUntil: 'networkidle' })
-  await page.evaluate(() => {
-    window.location.hash = 'chat'
-  })
+  await page.getByRole('button', { name: '对话' }).click()
   await page.waitForTimeout(700)
   await page.fill('.composer-input', '说点长的')
   await page.keyboard.press('Enter')
@@ -230,7 +235,7 @@ try {
     { port: BRIDGE_PORT },
   )
 
-  await page.goto(`${base}/#settings`, { waitUntil: 'networkidle' })
+  await page.goto(base + '/', { waitUntil: 'networkidle' })
   await page.reload({ waitUntil: 'networkidle' })
   check(await page.getByRole('button', { name: '检查插件' }).isEnabled(), '插件模式已生效')
 
@@ -245,7 +250,9 @@ try {
   check((await modelInput.inputValue()) === 'fake-model', '点击模型写回输入框')
 
   // ---------- 对话走 HTTP 流 ----------
-  await page.goto(`${base}/#chat`, { waitUntil: 'networkidle' })
+  await page.goto(base + '/', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: '对话' }).click()
+  await page.waitForTimeout(300)
   await page.fill('.composer-input', '这关我卡了好久')
   await page.keyboard.press('Enter')
   await page.waitForSelector('.seg-line', { timeout: 15000 })

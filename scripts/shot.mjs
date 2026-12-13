@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 用本机 Edge 跑一遍界面，出两张图，顺便冒烟测试对话链路（演示大脑）。
  * 用法：node scripts/shot.mjs [baseUrl]
  */
@@ -16,12 +16,14 @@ const browser = await chromium.launch({ executablePath: edge, headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
 
 // 设置页
-await page.goto(`${base}/#settings`, { waitUntil: 'networkidle' })
+await page.goto(base + '/', { waitUntil: 'networkidle' })
 await page.waitForTimeout(400)
 await page.screenshot({ path: `${outDir}settings.png`, fullPage: true })
 
 // 对话页：发一句话，等演示大脑吐完两段
-await page.goto(`${base}/#chat`, { waitUntil: 'networkidle' })
+await page.goto(base + '/', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: '对话' }).click()
+  await page.waitForTimeout(300)
 await page.fill('.composer-input', '这关我卡了好久')
 await page.keyboard.press('Enter')
 await page.waitForSelector('.seg-line', { timeout: 15000 })
