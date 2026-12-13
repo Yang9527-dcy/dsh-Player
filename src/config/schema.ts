@@ -179,8 +179,9 @@ export const TTS_MODELS = [
 ]
 
 export const ASR_MODELS = [
-  { id: 'FunAudioLLM/SenseVoiceSmall', name: 'SenseVoice Small（免费）' },
-  { id: 'TeleAI/TeleSpeechASR', name: 'TeleSpeech ASR' },
+  { id: 'Qwen/Qwen3-ASR-1.7B', name: 'Qwen3-ASR 1.7B（¥0.00022/秒 · 暂无速率限制）' },
+  { id: 'FunAudioLLM/SenseVoiceSmall', name: 'SenseVoice Small（免费 · 速率受限）' },
+  { id: 'TeleAI/TeleSpeechASR', name: 'TeleSpeech ASR（免费）' },
 ]
 
 export const VOICES = [
@@ -221,8 +222,8 @@ export function createDefaultConfig(): AppConfig {
     speech: {
       baseUrl: 'https://api.siliconflow.cn/v1',
       apiKey: '',
-      asrModel: 'FunAudioLLM/SenseVoiceSmall',
-      asrFallbackModel: 'TeleAI/TeleSpeechASR',
+      asrModel: 'Qwen/Qwen3-ASR-1.7B',
+      asrFallbackModel: 'FunAudioLLM/SenseVoiceSmall',
       ttsModel: 'FunAudioLLM/CosyVoice2-0.5B',
       voice: 'FunAudioLLM/CosyVoice2-0.5B:claire',
       sampleRate: 24000,
