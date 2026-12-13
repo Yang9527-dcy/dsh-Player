@@ -1,0 +1,13 @@
+node_modules
+dist
+release
+.shots
+.tmp
+.acl-reports
+.vite-dev.log
+*.log
+.env
+.env.*
+*.local
+.DS_Store
+Thumbs.db

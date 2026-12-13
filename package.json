@@ -1,0 +1,40 @@
+{
+  "name": "companion-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "游戏伴玩 / 视频陪看 —— 端侧应用",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "app:dev": "electron . --dev",
+    "app:start": "electron .",
+    "app:package": "npm run build && node scripts/package.mjs",
+    "check:electron": "node scripts/electron-check.mjs",
+    "check:live": "node scripts/live-check.mjs",
+    "check:full": "node scripts/full-live.mjs",
+    "host:standalone": "node scripts/sdk-host.mjs",
+    "check:all": "npm run build && npm run check:segment && npm run check:vad && npm run check:plugin && npm run check:ui && npm run check:electron",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "check:segment": "esbuild scripts/segment-check.ts --bundle --platform=node --format=esm --outfile=.tmp/segment-check.mjs --log-level=warning && node .tmp/segment-check.mjs",
+    "check:vad": "esbuild scripts/vad-check.ts --bundle --platform=node --format=esm --outfile=.tmp/vad-check.mjs --log-level=warning && node .tmp/vad-check.mjs",
+    "check:plugin": "node scripts/plugin-check.mjs",
+    "check:ui": "node scripts/ui-check.mjs",
+    "shot": "node scripts/shot.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^45.7.0",
+    "playwright-core": "^1.66.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}
