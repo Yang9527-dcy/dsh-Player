@@ -57,7 +57,7 @@ export interface AppConfig {
   capture: CaptureConfig
 }
 
-export const APP_VERSION = '0.1.0'
+export const APP_VERSION = '0.2.0'
 
 /** 输出协议：所有预设共用，保证语音链路能正确切段和出声。 */
 const OUTPUT_PROTOCOL = `输出规则（硬性，会被直接送进语音合成）：

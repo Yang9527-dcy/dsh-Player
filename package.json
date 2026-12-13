@@ -1,7 +1,7 @@
 {
   "name": "companion-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "游戏伴玩 / 视频陪看 —— 端侧应用",
   "main": "electron/main.cjs",
